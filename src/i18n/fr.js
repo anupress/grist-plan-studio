@@ -141,6 +141,8 @@ export const FR = {
   'It would start before “{name}” ends. Moving it keeps its length.': `Elle commencerait avant la fin de ${q('{name}')}. La déplacer conserve sa durée.`,
   'They would start before the work they wait for ends. Moving them keeps their lengths.': 'Elles commenceraient avant la fin du travail qu’elles attendent. Les déplacer conserve leur durée.',
   'Not movable (their dates are formulas): {list}.': `Non déplaçables (dates issues de formules)${NB}: {list}.`,
+  'It would start before the work it waits for ends. Moving it keeps its length.': 'Elle commencerait avant la fin du travail qu’elle attend. La déplacer conserve sa durée.',
+  'Only the selected tasks': 'Seulement les tâches sélectionnées',
   'Move it too': 'La déplacer aussi',
   'Move them too': 'Les déplacer aussi',
   'Only this one': 'Seulement celle-ci',
@@ -171,6 +173,8 @@ export const FR = {
   // Columns panel
   'Recognised as {name}.': 'Reconnu comme {name}.',
   'Taken over from the widget this one replaced.': 'Repris du widget que celui-ci remplace.',
+  'To keep it in the document, press the green Save at the top right of the widget.': 'Pour le garder dans le document, cliquez sur le bouton vert Enregistrer en haut à droite du widget.',
+  'Grist keeps them once you press the green Save at the top right of the widget.': 'Grist les garde une fois que vous cliquez sur le bouton vert Enregistrer en haut à droite du widget.',
   'Saved for this widget.': 'Enregistré pour ce widget.',
   'Guessed from the column names.': 'Déduit des noms de colonnes.',
   'Dates and names': 'Dates et noms',
@@ -371,6 +375,9 @@ export const FR = {
   'This adds {n} columns to {table} and the tables {list}, with a few sample rows. Grist’s Undo takes it back in two steps.':
     'Cela ajoute {n} colonnes à {table} et les tables {list}, avec quelques lignes d’exemple. L’annulation de Grist le défait en deux étapes.',
   'Set it up': 'Créer',
+  'This adds {n} columns to {table} and the table {list}, with a few sample rows. Grist’s Undo takes it back in two steps.':
+    'Cela ajoute {n} colonnes à {table} et la table {list}, avec quelques lignes d’exemple. L’annulation de Grist le défait en deux étapes.',
+  'This adds {n} columns to {table} and the table {list}. Your rows stay as they are. Grist’s Undo takes it back in one step.': 'Cela ajoute {n} colonnes à {table} et la table {list}. Vos lignes restent telles quelles. L’annulation de Grist le défait en une seule étape.',
   '“{name}” is set up. Change the sample rows or delete them.': `${q('{name}')} est prêt. Modifiez les lignes d’exemple ou supprimez-les.`,
   'Add a column for it': 'Créer une colonne pour cela',
   'Add the column “{col}”?': `Créer la colonne ${q('{col}')}${NN}?`,
@@ -1234,4 +1241,6 @@ export const FR = {
   'and {n} more': 'et {n} de plus',
   'An Attachments column: hover a bar or a booking to see its pictures and file names, and open them from the edit window.': 'Une colonne de pièces jointes : survolez une barre ou une réservation pour voir ses images et les noms des fichiers, et ouvrez-les depuis la fenêtre de modification.'.replace(' :', ' :'),
   'A task with an Attachments column shows its first pictures and file names when you hover its bar or booking, and all of them in its edit window, where a click opens the file.': 'Une tâche avec une colonne de pièces jointes montre ses premières images et les noms de fichiers quand vous survolez sa barre ou sa réservation, et toutes dans sa fenêtre de modification, où un clic ouvre le fichier.',
+  '{n} day': '{n} jour',
+  '{n} working day': '{n} jour ouvré',
 };

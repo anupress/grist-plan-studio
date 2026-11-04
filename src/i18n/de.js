@@ -41,6 +41,8 @@ export const DE = {
   'Give them a start, end or due date, or check which columns are used.': 'Tragen Sie einen Beginn, ein Ende oder eine Fälligkeit ein, oder prüfen Sie, welche Spalten verwendet werden.',
   'No tasks to show': 'Keine Aufgaben zu zeigen',
   'The table is empty, or Grist’s filters or a linked widget’s selection leave nothing to show.': 'Die Tabelle ist leer, oder Grists Filter bzw. die Auswahl in einem verknüpften Widget lassen nichts übrig.',
+  'To keep it in the document, press the green Save at the top right of the widget.': 'Damit es im Dokument bleibt, klicken Sie oben rechts am Widget auf das grüne Speichern.',
+  'Grist keeps them once you press the green Save at the top right of the widget.': 'Grist behält sie, sobald Sie oben rechts am Widget auf das grüne Speichern klicken.',
   'Saved for this widget.': 'Für dieses Widget gespeichert.',
   'Could not save: {msg}': 'Speichern nicht möglich: {msg}',
 
@@ -151,6 +153,8 @@ export const DE = {
   'It would start before “{name}” ends. Moving it keeps its length.': 'Sie würde beginnen, bevor „{name}“ endet. Beim Verschieben behält sie ihre Dauer.',
   'They would start before the work they wait for ends. Moving them keeps their lengths.': 'Sie würden beginnen, bevor die Arbeit endet, auf die sie warten. Beim Verschieben behalten sie ihre Dauer.',
   'Not movable (their dates are formulas): {list}.': 'Nicht verschiebbar (Daten aus Formeln): {list}.',
+  'It would start before the work it waits for ends. Moving it keeps its length.': 'Sie würde beginnen, bevor die Arbeit endet, auf die sie wartet. Beim Verschieben behält sie ihre Dauer.',
+  'Only the selected tasks': 'Nur die ausgewählten',
   'Move it too': 'Mitverschieben',
   'Move them too': 'Alle mitverschieben',
   'Only this one': 'Nur diese',
@@ -358,6 +362,9 @@ export const DE = {
   'This adds {n} columns to {table} and the tables {list}, with a few sample rows. Grist’s Undo takes it back in two steps.':
     'Das fügt {table} {n} Spalten und die Tabellen {list} hinzu, mit einigen Beispielzeilen. Grists Rückgängig nimmt es in zwei Schritten zurück.',
   'Set it up': 'Einrichten',
+  'This adds {n} columns to {table} and the table {list}, with a few sample rows. Grist’s Undo takes it back in two steps.':
+    'Das fügt {table} {n} Spalten und die Tabelle {list} hinzu, mit einigen Beispielzeilen. Grists Rückgängig nimmt es in zwei Schritten zurück.',
+  'This adds {n} columns to {table} and the table {list}. Your rows stay as they are. Grist’s Undo takes it back in one step.': 'Das fügt {table} {n} Spalten und die Tabelle {list} hinzu. Ihre Zeilen bleiben, wie sie sind. Mit Rückgängig in Grist nehmen Sie es in einem Schritt zurück.',
   '“{name}” is set up. Change the sample rows or delete them.': '„{name}“ ist eingerichtet. Ändern oder löschen Sie die Beispielzeilen.',
   'Add a column for it': 'Spalte dafür anlegen',
   'Add the column “{col}”?': 'Spalte „{col}“ anlegen?',
@@ -1219,4 +1226,6 @@ export const DE = {
   'and {n} more': 'und {n} weitere',
   'An Attachments column: hover a bar or a booking to see its pictures and file names, and open them from the edit window.': 'Eine Anhangsspalte: Fahren Sie über einen Balken oder eine Buchung, um Bilder und Dateinamen zu sehen, und öffnen Sie sie im Bearbeitungsfenster.',
   'A task with an Attachments column shows its first pictures and file names when you hover its bar or booking, and all of them in its edit window, where a click opens the file.': 'Eine Aufgabe mit einer Anhangsspalte zeigt die ersten Bilder und Dateinamen, wenn Sie über ihren Balken oder ihre Buchung fahren, und alle im Bearbeitungsfenster, wo ein Klick die Datei öffnet.',
+  '{n} day': '{n} Tag',
+  '{n} working day': '{n} Arbeitstag',
 };

@@ -30,7 +30,8 @@ export function openMenu(host, { x, y, items, label = '', anchor = null }) {
     const node = el('button', {
       type: 'button', role: it.checked == null ? 'menuitem' : 'menuitemcheckbox', 'aria-checked': it.checked == null ? null : it.checked ? 'true' : 'false',
       class: 'ps-menu__item' + (it.danger ? ' is-danger' : '') + (it.checked ? ' is-checked' : ''), disabled: it.disabled ? true : null, tabindex: '-1',
-      onclick: () => { done(false); it.onClick?.(); },
+      // focus goes back to the button or view that opened the menu first, so a dialog the item opens returns it there, not to nothing
+      onclick: () => { done(true); it.onClick?.(); },
     }, [el('span', { class: 'ps-menu__text', text: it.label }), it.hint ? el('span', { class: 'ps-menu__hint', text: it.hint }) : null]);
     nodes.push(node);
     return node;

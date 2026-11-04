@@ -37,7 +37,8 @@ export function openDisplay(host, state, on) {
   const panel = el('div', { class: 'ps-disp', role: 'dialog', 'aria-label': t('Display'), onkeydown: (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); } } });
   host.appendChild(panel);
   const top = host.querySelector('.ps-toolbar');
-  const place = () => { panel.style.top = ((top?.offsetHeight || 48) + 6) + 'px'; };
+  // under the toolbar, and no taller than what is left below it: a two-row toolbar pushed the foot (Close) out of sight
+  const place = () => { const y = (top?.offsetHeight || 48) + 6; panel.style.top = y + 'px'; panel.style.maxHeight = `calc(100% - ${y + 12}px)`; };
 
   const seg = (label, items, current, key) => el('div', { class: 'ps-disp__row' }, [
     el('span', { class: 'ps-disp__label', id: 'ps-d-' + key, text: label }),

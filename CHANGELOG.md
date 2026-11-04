@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.22.1
+
+Fixes found while filming the tutorials.
+
+- **Grist's green Save is named where it counts.** After Settings, the setup or a saved view, the message says to press the green Save at the widget's top right to keep the change in the document. The Views panel says it too.
+- **Ctrl+Z and Ctrl+Y work from anywhere in the widget**, also right after a toolbar button or a menu. A menu gives the focus back to the button that opened it.
+- **The edit window scrolls as one:** the fields, Files, Time and Calendar together, so a short widget no longer squeezes the fields.
+- **The Display panel fits under a two-row toolbar** and scrolls inside, so Close can always be reached.
+- **Moving several tasks:** the question about the tasks that wait offers "Only the selected tasks", and one waiting task reads "it".
+- **"+1 day", not "+1 days"**, in the drag label and the tooltip of the Gantt chart and the timeline.
+- **One new table reads "the table People"**, not "the tables People", when a template is set up.
+- German and French for every new sentence.
+- README: the guide and the overview video at the top, and both ways for a self-hosted Grist to list the widgets in its picker.
+
 ## 1.22.0
 
 The files of a task. Tested in Grist 1.7.20 with real uploaded files.

@@ -188,17 +188,20 @@ export function openQuickEdit(host, s, on) {
       el('h2', { id: 'ps-qe-head', text: s.booking ? (s.editable ? t('Edit booking') : t('Booking')) : s.editable ? t('Edit task') : t('Task') }),
       el('button', { type: 'button', class: 'ps-icon-btn', 'aria-label': t('Close'), text: '×', onclick: () => close() }),
     ]),
-    el('form', { class: 'ps-drawer__body', onsubmit: (e) => { e.preventDefault(); if (s.editable) save(); } }, [
-      s.note ? el('p', { class: 'ps-note', text: s.note }) : null,
-      s.plan ? el('p', { class: 'ps-qe-plan', text: s.plan }) : null,
-      ...fieldRows,
-      extraRows.length ? el('h3', { class: 'ps-qe-more', text: t('More fields') }) : null,
-      ...extraRows,
-      el('button', { type: 'submit', hidden: true }),
+    // the fields and the Files, Time and Calendar sections scroll as one: fixed sections left the fields a sliver in a short widget
+    el('div', { class: 'ps-drawer__scroll' }, [
+      el('form', { class: 'ps-drawer__body', onsubmit: (e) => { e.preventDefault(); if (s.editable) save(); } }, [
+        s.note ? el('p', { class: 'ps-note', text: s.note }) : null,
+        s.plan ? el('p', { class: 'ps-qe-plan', text: s.plan }) : null,
+        ...fieldRows,
+        extraRows.length ? el('h3', { class: 'ps-qe-more', text: t('More fields') }) : null,
+        ...extraRows,
+        el('button', { type: 'submit', hidden: true }),
+      ]),
+      filesSection(s.files),
+      timeSection(s.time, on, () => close()),
+      calendarSection(s.calendar, on, () => close()),
     ]),
-    filesSection(s.files),
-    timeSection(s.time, on, () => close()),
-    calendarSection(s.calendar, on, () => close()),
     s.canOpenCard || s.canCopy || s.canSub ? el('div', { class: 'ps-drawer__tools' }, [
       s.canOpenCard ? el('button', { type: 'button', class: 'ps-btn', text: t('Open Grist’s card'), title: t('Every column of this row, in Grist’s record card'), onclick: () => { close(); on.onOpenCard?.(); } }) : null,
       s.canCopy ? el('button', { type: 'button', class: 'ps-btn', text: t('Duplicate'), title: t('A copy of this task, one step in Undo'), onclick: () => { close(); on.onDuplicate?.(); } }) : null,

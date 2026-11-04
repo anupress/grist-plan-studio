@@ -1544,7 +1544,10 @@ async function openRemindersPanel() {
 // lane column, rows and periods, Mine…). Saved in the widget's options, so everyone who opens the page sees
 // them; applying one changes only this browser's state, as the toolbar would.
 let viewsPanel = null;
-const viewsState = () => ({ views: S.savedViews, canSave: canEdit() || S.demo, full: S.savedViews.length >= MAX_VIEWS });
+// What the widget writes to its options is held by Grist as a change of the widget, like a sort, until someone presses Grist's own Save
+// (green, at the widget's top right); a reload before that loses it, after a "leave this page?" prompt. Checked in Grist, Nov 2026.
+const keepHint = () => (S.live ? ' ' + t('To keep it in the document, press the green Save at the top right of the widget.') : '');
+const viewsState = () => ({ views: S.savedViews, canSave: canEdit() || S.demo, full: S.savedViews.length >= MAX_VIEWS, live: S.live });
 const currentSnapshot = () => snapshotView({ mode: S.mode, zoom: S.zoom, view: S.view });
 const modeName = (mode) => t(VIEW_NAMES[mode] || 'Gantt chart');
 
@@ -1565,7 +1568,7 @@ async function editViews(op, message) {
   S.savedViews = out.views;
   viewsPanel?.refresh(viewsState());
   drawToolbar(S.mode === 'gantt' ? S.model : null);
-  toast(typeof message === 'function' ? message(out) : message, base.length && out.views.length < base.length ? { label: t('Undo'), run: () => editViews(() => ({ views: base }), t('Brought the view back.')) } : null);
+  toast((typeof message === 'function' ? message(out) : message) + keepHint(), base.length && out.views.length < base.length ? { label: t('Undo'), run: () => editViews(() => ({ views: base }), t('Brought the view back.')) } : null);
   return true;
 }
 const viewId = () => 'v' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
@@ -1754,11 +1757,13 @@ async function pushedAlong(changed, extraLinks = [], replaceInto = null) {
   const name = many ? '' : taskById(changed.id)?.title || t('(no name)');
   const yes = await confirmBox(shell, {
     title: many ? tn(push.length, 'Move the task that waits for these?', 'Move the {n} tasks that wait for these?') : tn(push.length, 'Move the task that depends on “{name}”?', 'Move the {n} tasks that depend on “{name}”?').replace('{name}', name),
+    // several tasks moved (a selection) and one that waits: "it", and the way out keeps the selection, not "this one"
     body: (!many && push.length === 1 ? t('It would start before “{name}” ends. Moving it keeps its length.', { name })
+      : push.length === 1 ? t('It would start before the work it waits for ends. Moving it keeps its length.')
       : t('They would start before the work they wait for ends. Moving them keeps their lengths.'))
       + (stuck.length ? ' ' + t('Not movable (their dates are formulas): {list}.', { list: stuck.join(', ') }) : ''),
     ok: push.length === 1 ? t('Move it too') : t('Move them too'),
-    cancel: t('Only this one'),
+    cancel: many ? t('Only the selected tasks') : t('Only this one'),
   });
   return yes ? items : [];
 }
@@ -2378,10 +2383,16 @@ async function applyTemplate(tpl) {
   if (blanks.length && empty) actions.unshift(['BulkRemoveRecord', S.tableId, blanks]);
   const yes = await confirmBox(shell, {
     title: t('Set up “{name}”?', { name: tpl.label }),
+    // one table is "the table People", not "the tables People"
     body: blankTable()
-      ? t('This adds {n} columns to {table} and the tables {list}, with a few sample rows. Grist’s Undo takes it back in two steps.',
-        { n: tpl.columns.length, table: S.tableId, list: Object.values(names).join(', ') })
-      : t('This adds {n} columns to {table} and the tables {list}. Your rows stay as they are. Grist’s Undo takes it back in one step.', { n: tpl.columns.length, table: S.tableId, list: Object.values(names).join(', ') }),
+      ? t(Object.keys(names).length === 1
+        ? 'This adds {n} columns to {table} and the table {list}, with a few sample rows. Grist’s Undo takes it back in two steps.'
+        : 'This adds {n} columns to {table} and the tables {list}, with a few sample rows. Grist’s Undo takes it back in two steps.',
+      { n: tpl.columns.length, table: S.tableId, list: Object.values(names).join(', ') })
+      : t(Object.keys(names).length === 1
+        ? 'This adds {n} columns to {table} and the table {list}. Your rows stay as they are. Grist’s Undo takes it back in one step.'
+        : 'This adds {n} columns to {table} and the tables {list}. Your rows stay as they are. Grist’s Undo takes it back in one step.',
+      { n: tpl.columns.length, table: S.tableId, list: Object.values(names).join(', ') }),
     ok: t('Set it up'),
   });
   if (!yes) return;
@@ -2556,7 +2567,7 @@ async function applySetup(r) {
     S.labels = await loadLabels(S.columns, labelRoles()).catch(() => S.labels);
     if (canEdit()) {
       const options = writeOptions(S.options, { storedRoles: toStored(S.roles, S.columns) });
-      try { await setOptions(options); S.options = options; toast(t('Saved for this widget.')); }
+      try { await setOptions(options); S.options = options; toast(t('Saved for this widget.') + keepHint()); }
       catch (e) { toast(t('Could not save: {msg}', { msg: errText(e) })); }
     }
   }
@@ -2787,6 +2798,13 @@ document.addEventListener('keydown', (e) => {
   // Ctrl+A selects every task drawn; Esc lets go of several; Delete deletes them all
   const nothingOpen = !shell.querySelector('.ps-dialog, .ps-drawer, .ps-menu');
   if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a' && !typing && nothingOpen && ['gantt', 'timeline', 'board', 'calendar', 'agenda'].includes(S.mode)) { e.preventDefault(); selectAllShown(); return; }
+  // Ctrl+Z and Ctrl+Y (Ctrl+Shift+Z) from anywhere in the widget: after a toolbar or menu action the focus is on a button or on
+  // nothing, where the views' own keys do not reach. A view that took the key already marks it handled.
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !typing && nothingOpen && !e.defaultPrevented && ['z', 'y'].includes(e.key.toLowerCase())) {
+    e.preventDefault();
+    if (e.key.toLowerCase() === 'y' || e.shiftKey) redo(); else undo();
+    return;
+  }
   if (e.key === 'Escape' && !typing && nothingOpen && S.multi.size) { clearMulti(); return; }
   if (e.key === 'Delete' && !e.ctrlKey && !e.metaKey && !e.altKey && !typing && nothingOpen && S.multi.size > 1 && canEdit()) { e.preventDefault(); bulkDelete(); return; }
   if (e.key === '?' && !e.ctrlKey && !e.metaKey && !typing && !shell.querySelector('.ps-dialog, .ps-drawer')) {
@@ -3497,7 +3515,7 @@ async function openColumns(tab) {
         await loadBookingTables();
         if (canEdit()) {
           const next = writeOptions(S.options, { storedRoles: toStored(roles, S.columns), gantt, board, booking, workload, time, quick: S.quick, view: opensAs });
-          try { await setOptions(next); S.options = next; toast(t('Saved for this widget.')); }
+          try { await setOptions(next); S.options = next; toast(t('Saved for this widget.') + keepHint()); }
           catch (e) { toast(t('Could not save: {msg}', { msg: errText(e) })); }
         }
       }

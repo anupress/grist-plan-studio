@@ -29,7 +29,7 @@ import { createNavigation, clampNames } from './navigate.js';
 import { dateFromDay } from '../../model/values.js';
 import { drifted } from '../../model/plan.js';
 import { slipText, doneText, deadlineText } from '../../ui/planwords.js';
-import { t } from '../../i18n/index.js';
+import { t, tn } from '../../i18n/index.js';
 
 export const HEAD_H = 52;
 // The task list takes about a third of the widget, within limits: a narrow widget still shows bars. Each column the
@@ -350,7 +350,7 @@ export function createGantt(host, on = {}) {
     const span = spanOf(e);
     const len = model.length ? model.length(span.start, span.end) : span.end - span.start + 1;
     const lines = [el('strong', { text: task.title || t('(no name)') }),
-      el('div', { text: rangeText(F, span) + (span.start !== span.end ? ' · ' + (model.workdays ? t('{n} working days', { n: len }) : t('{n} days', { n: len })) : '') })];
+      el('div', { text: rangeText(F, span) + (span.start !== span.end ? ' · ' + (model.workdays ? tn(len, '{n} working day', '{n} working days') : tn(len, '{n} day', '{n} days')) : '') })];
     if (e.summary) lines.push(el('div', { class: 'ps-tip__note', text: t('Spans its {n} subtasks', { n: e.summary.count }) }));
     if (task.fromDue) lines.push(el('div', { class: 'ps-tip__note', text: t('Due date only') }));
     if (task.status) lines.push(el('div', { text: task.status }));
@@ -421,8 +421,8 @@ export function createGantt(host, on = {}) {
     if (d.mates) for (const m of d.mates) m.style.transform = `translateX(${(start - task.start) * frame.px}px)`;
     const shift = mode === 'move' ? start - task.start : mode === 'start' ? start - task.start : mode === 'end' ? end - task.end : null;
     const parts = [rangeText(F, shown)];
-    if (shift) parts.push((shift > 0 ? '+' : '−') + t('{n} days', { n: Math.abs(shift) }));
-    else if (end > start) parts.push(t('{n} days', { n: end - start + 1 }));
+    if (shift) parts.push((shift > 0 ? '+' : '−') + tn(Math.abs(shift), '{n} day', '{n} days'));
+    else if (end > start) parts.push(tn(end - start + 1, '{n} day', '{n} days'));
     tip.classList.add('ps-tip--drag');
     clear(tip).append(el('strong', { text: parts.join(' · ') }));
     tip.hidden = false;

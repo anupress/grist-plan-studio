@@ -1,13 +1,15 @@
 # Plan Studio — a custom widget for Grist (by ANUPRESS)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563EB.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.22.0-0F1B2D.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.22.1-0F1B2D.svg)](CHANGELOG.md)
 [![Live demo](https://img.shields.io/badge/live_demo-try_it-16a34a.svg)](https://anupress.github.io/grist-plan-studio/)
 
 Plan Studio shows a table you already keep in Grist as a **Gantt chart**, a **timeline**, a
 **board**, a **calendar**, a **booking grid**, a **workload** or an **agenda** for your phone, and writes every change
 straight back to that table. It maps onto your own columns, follows Grist's filters and linking, prints to PDF,
 and runs entirely in the viewer's browser: there is no server, and nothing leaves your document.
+
+**The guide:** [anupress.com/grist-gantt-chart](https://anupress.com/grist-gantt-chart/) · **Overview video (3 minutes):** [youtu.be/PBQ60NiOPJk](https://youtu.be/PBQ60NiOPJk)
 
 Paste this into Grist (**Add widget → Custom → Enter Custom URL**):
 
@@ -130,9 +132,23 @@ cursor, so a linked card shows it.
 
 Plan Studio works the same in **Grist Desktop** (tested in 0.3.16 on Windows).
 
-**Self-hosted Grist** can offer Plan Studio, Advanced Charts and Invoice Studio in its Custom widget
-picker, with nothing to paste: start Grist with `GRIST_WIDGET_LIST_URL` set to
-`https://anupress.github.io/grist-plan-studio/manifest.json`.
+**Self-hosted Grist** takes the same address: paste `https://anupress.github.io/grist-plan-studio/` as above,
+with no `.json`. An admin can also put Plan Studio, Advanced Charts and Invoice Studio in the Custom widget picker,
+so nobody has to paste anything. There are two ways (Grist's own README, under `GRIST_WIDGET_LIST_URL` and Plugins):
+
+- Start Grist with `GRIST_WIDGET_LIST_URL` set to `https://anupress.github.io/grist-plan-studio/manifest.json`.
+  This replaces Grist's own list, which by default holds Grist Labs' widgets, so those leave the picker.
+- To keep both lists, add ours as a plugin: a folder `plugins/anupress` (in Grist's `plugins` folder, or in
+  `$GRIST_USER_ROOT/plugins`) holding our `manifest.json` saved as `widgets.json`, next to this `manifest.yml`.
+  Restart Grist.
+
+```yaml
+name: ANUPRESS widgets
+components:
+  widgets: widgets.json
+```
+
+Either way the widgets still load from `anupress.github.io`, so the people who use them need to reach it.
 
 ## Printing
 
@@ -457,7 +473,9 @@ when it was saved: which view, the zoom, what to group by, the board's lane colu
 and periods, the workload's measure, Mine or Everyone, month or week, the filters, and how it looks (Display). A click applies one (nothing is written
 to the document); **Update** replaces it with how the widget looks now; the form saves the current view under
 a name, and a name that exists is replaced. They are kept in the widget's options, so everyone who opens the
-page sees them, and only people who can edit the document can save one.
+page sees them, and only people who can edit the document can save one. Grist holds a change of the widget's
+options the way it holds a new sort: as a change of the widget, kept once someone presses the green **Save** at the
+widget's top right. Plan Studio says so when it saves; a reload before that loses it (Grist asks first).
 
 Plan Studio recognises the tables of **TaskFlow** (Team, Projects, Tasks) and **Gestion de Projet**
 (`PM_Tasks`) by their columns, as it does Grist's own templates: add Plan Studio on the table and it draws
@@ -467,7 +485,7 @@ finished, its `Project_Id` reads as the project's name, and its hours (`Estimate
 ## Where settings live
 
 - **In the widget's options**, saved in the document and shared by everyone, written only when
-  someone presses Save in Settings: the column mapping, how dates are read, the view the widget
+  someone presses Save in Settings, and then Grist's own green Save at the widget's top right: the column mapping, how dates are read, the view the widget
   opens in, what a card shows, lane limits, the booking grid's periods, the time-entries table and the
   saved views (when someone presses Save in Views).
 - **In this browser**: zoom, grouping, folded rows, the lane column and the last view, the

@@ -182,7 +182,7 @@ export function createTimeline(host, on = {}) {
     const len = model.length ? model.length(task.start, task.end) : task.end - task.start + 1;
     const lines = [
       el('strong', { text: task.title || t('(no name)') }),
-      el('div', { text: rangeText(F, task) + (task.start !== task.end ? ' · ' + (model.workdays ? t('{n} working days', { n: len }) : t('{n} days', { n: len })) : '') }),
+      el('div', { text: rangeText(F, task) + (task.start !== task.end ? ' · ' + (model.workdays ? tn(len, '{n} working day', '{n} working days') : tn(len, '{n} day', '{n} days')) : '') }),
       el('div', { text: laneName(lane) }),
     ];
     if (task.status) lines.push(el('div', { text: task.status }));
@@ -211,7 +211,7 @@ export function createTimeline(host, on = {}) {
     for (const n of list.querySelectorAll('.ps-tlane')) n.classList.toggle('is-drop', n.dataset.lane === d.toKey && d.toKey !== d.fromKey);
     const shift = d.start - task.start;
     const parts = [rangeText(F, { start: d.start, end: d.end })];
-    if (d.mode === 'move' && shift) parts.push((shift > 0 ? '+' : '−') + t('{n} days', { n: Math.abs(shift) }));
+    if (d.mode === 'move' && shift) parts.push((shift > 0 ? '+' : '−') + tn(Math.abs(shift), '{n} day', '{n} days'));
     if (d.toKey !== d.fromKey) parts.push('→ ' + laneName(target));
     tip.classList.add('ps-tip--drag');
     clear(tip).append(el('strong', { text: parts.join(' · ') }));

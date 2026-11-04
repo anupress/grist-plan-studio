@@ -9,7 +9,7 @@ import { t } from '../i18n/index.js';
 import { trapFocus } from './dialog.js';
 
 /**
- * @param s  {views: [{id, name, mode}], modeLabel(mode) -> text, canSave, full (no room for another name)}
+ * @param s  {views: [{id, name, mode}], modeLabel(mode) -> text, canSave, full (no room for another name), live (in Grist: its own Save keeps them)}
  * @param on {onApply(id), onSave(name) -> Promise<boolean>, onUpdate(id), onDelete(id), onClose()}
  * @returns {{refresh({views, canSave, full}), close()}}
  */
@@ -30,6 +30,7 @@ export function openViews(host, s, on) {
     el('label', { for: 'ps-vw-name', text: t('Save the current view as') }),
     el('div', { class: 'ps-vw__row' }, [name, save]),
     el('p', { class: 'ps-hint', text: t('A name that exists is replaced. Everyone who opens this page sees the views; zoom, the choices of the view and the filters are saved with it, folded rows are not.') }),
+    s.live ? el('p', { class: 'ps-hint', text: t('Grist keeps them once you press the green Save at the top right of the widget.') }) : null,
   ]);
 
   function draw() {
