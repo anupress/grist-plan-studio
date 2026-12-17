@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.22.2
+
+- **The first click is not lost any more.** After working elsewhere on the Grist page, the first click on a toolbar button could do nothing: the widget redrew its toolbar while the mouse button was down. It still reads the names from other tables again, but it redraws only when something it read has changed, and only once the mouse button is up. The toolbar is also no longer rebuilt every 15 seconds, so a button reached with the keyboard keeps the focus.
+- README: every screenshot is new, so they show the toolbar as it is now, and Set baseline and Critical path are named under More.
+
 ## 1.22.1
 
 Fixes found while filming the tutorials.

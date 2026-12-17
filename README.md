@@ -1,7 +1,7 @@
 # Plan Studio — a custom widget for Grist (by ANUPRESS)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563EB.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.22.1-0F1B2D.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.22.2-0F1B2D.svg)](CHANGELOG.md)
 [![Live demo](https://img.shields.io/badge/live_demo-try_it-16a34a.svg)](https://anupress.github.io/grist-plan-studio/)
 
 Plan Studio shows a table you already keep in Grist as a **Gantt chart**, a **timeline**, a
@@ -295,9 +295,9 @@ and the **Del** key deletes the selected task. Both are one step in Grist's Undo
   sub-task, indent or outdent (also `]` and `[`), mark done or open again, duplicate, copy, delete. Done and open go through whatever
   the table has: the Done box, the status (the choice that means finished, or the first that does not), the progress and the day it
   was done.
-- **More** in the toolbar also holds: Set baseline, Fold all and Unfold all, **Copy as text** (a table to paste into a mail or a
-  spreadsheet), **Download as CSV** and Print. Both exports are the tasks on show with their outline number, dates, days, status,
-  people and progress.
+- **More** in the toolbar also holds: Set baseline, Critical path and Close the gaps (once a task waits for another), Fold all and Unfold all,
+  **Copy as text** (a table to paste into a mail or a spreadsheet), **Download as CSV** and Print. Both exports are the tasks on
+  show with their outline number, dates, days, status, people and progress.
 - **Outline numbers** (1, 1.1, 1.2.1) are a column beside the names in Display, in the Gantt chart.
 
 ## Links: which ends, and how many days between
@@ -452,7 +452,7 @@ In the Gantt chart and the timeline:
 A plan slips. The Gantt chart can remember what each task was promised for and show how far it has drifted, and when it
 really finished:
 
-- **Set baseline** (in the Gantt chart's toolbar) remembers today's start and end of every task as its plan, in two Date
+- **Set baseline** (in the Gantt chart's **More** menu) remembers today's start and end of every task as its plan, in two Date
   columns, **Planned start** and **Planned end** (or **Baseline start**, **Geplanter Beginn**, **Début prévu** and the like:
   they are found by name, and added after asking when the table has none). It is one step in Grist's Undo. When some tasks
   have a plan already it asks whether to set only the tasks without one, or all of them again.

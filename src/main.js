@@ -77,6 +77,7 @@ import { confirmBox, numberBox, chooseBox, logBox } from './ui/dialog.js';
 import { openTimesheet } from './ui/timesheet.js';
 import { openReminders } from './ui/reminders.js';
 import { openViews } from './ui/views.js';
+import { snapshot, pointerGate } from './ui/redraw.js';
 import { t, tn, setLanguage, storedLanguage, dateLocale, weekStartOf } from './i18n/index.js';
 import { SAMPLE_COLUMNS, SAMPLE_LABELS, SAMPLE_TABLE, SAMPLE_PEOPLE, SAMPLE_TIME_TABLE, SAMPLE_TIME_COLUMNS, sampleRows, sampleDaysOff, sampleTimeRows, sampleFiles } from './demo/sample.js';
 import { STORES_COLUMNS, STORES_LABELS, STORES_TABLE, STORES_RESOURCES, storesRows } from './demo/stores.js';
@@ -3600,10 +3601,16 @@ function labelsMissing(rows) {
 
 let reloading = null;
 let reloadNext = null;   // asked for while one was running: run once more after it, schema first
-function reload(what) {
+// The read in the background (focus, every 15 s) draws only when this differs, and once the pointer is up (ui/redraw.js). The day is
+// in it because "today" and "late" move with it; the width class and the locale because the toolbar and the dates are drawn from them.
+const untilReleased = pointerGate(document);
+const whatWasRead = () => snapshot([todayDay(), narrow(), compactBar(), canEdit(), gristCulture(), S.labels, S.holidayDays, S.resourceTable, S.periodTable, S.peopleTable, S.daysOff, S.timeTable, S.timeCols, S.files]);
+function reload(what, { quiet = false } = {}) {
   // The demo has its labels in memory and no document to read them from.
-  if (S.demo) { S.signature = ''; recompute(); return Promise.resolve(); }
+  if (S.demo) { if (!quiet) { S.signature = ''; recompute(); } return Promise.resolve(); }
   if (reloading) {
+    // a background read adds nothing to one already running
+    if (quiet) return reloading;
     // A template's second step (which column each Reference shows) lands while the first step's
     // reload still runs; dropping this one would leave the labels as "Rooms[1]".
     reloadNext = reloadNext === 'schema' || what === 'schema' ? 'schema' : 'labels';
@@ -3612,12 +3619,17 @@ function reload(what) {
   reloadNext = null;
   reloading = (async () => {
     try {
+      const before = quiet ? whatWasRead() : null;
       // A table reshaped under the widget (columns added, renamed): the view that fits may have changed too.
       if (what === 'schema') { forgetMeta(); S.tableId = (await selectedTableId()) || S.tableId; await loadDocState(); S.mode = resolveMode(); await loadBookingTables(); }
       else {
         S.labels = await loadLabels(S.columns, labelRoles()).catch(() => S.labels);
         if (S.gantt.holidayTable) S.holidayDays = await loadHolidayDays(S.gantt.holidayTable).catch(() => S.holidayDays);
         await loadBookingTables();
+      }
+      if (quiet) {
+        if (whatWasRead() === before) return;
+        await untilReleased();
       }
       S.signature = '';
       recompute();
@@ -3700,9 +3712,9 @@ async function boot() {
   lastAccess = accessLevel() + '|' + (linkingInfo().asTarget || '');
   recompute();
   // Other tables send no change events (M0, question 7): labels are read again now and then.
-  setInterval(() => { if (document.visibilityState === 'visible') reload('labels'); }, 15000);
+  setInterval(() => { if (document.visibilityState === 'visible') reload('labels', { quiet: true }); }, 15000);
   startTimerTick();
-  window.addEventListener('focus', () => reload('labels'));
+  window.addEventListener('focus', () => reload('labels', { quiet: true }));
 }
 
 /**
