@@ -104,7 +104,7 @@ const S = {
   calDay: null,        // a day in the month or week the calendar shows; null = today (not saved: looking around)
   example: 'plan',     // the demo's data: 'plan' (a website relaunch) or 'stores' (pop-up stores × weekends)
   multi: new Set(), anchor: null,   // the tasks selected together (M26), and where a Shift click starts
-  pendingEdit: null,   // {id, note}: open quick edit once Grist sends this new row
+  pendingEdit: null,   // {id, note, fresh}: open quick edit once Grist sends this new row (fresh: made a moment ago, so Cancel removes it)
 };
 const demoHistory = { undo: [], redo: [] };
 
@@ -1224,7 +1224,7 @@ async function bookCell({ resource, period }) {
     S.signature = '';
     S.selectedId = id;
     recompute();
-    openQuick(id, note);
+    openQuick(id, note, { fresh: true });
     return;
   }
   try {
@@ -1232,7 +1232,7 @@ async function bookCell({ resource, period }) {
     const id = r?.retValues?.[0];
     if (!id) return;
     S.selectedId = id;
-    S.pendingEdit = { id, note };
+    S.pendingEdit = { id, note, fresh: true };
     moveCursor(id).catch(() => {});
     if (rowById(id)) openPending();
   } catch (e) { toast(t('Grist did not accept the change: {msg}', { msg: errText(e) })); }
@@ -2830,7 +2830,7 @@ document.addEventListener('keydown', (e) => {
 
 // ---- quick edit, record card, new tasks ---------------------------------------------------------------------
 let dialogOpen = false;
-function openQuick(id, note = null) {
+function openQuick(id, note = null, { fresh = false } = {}) {
   const row = rowById(id);
   if (!row || dialogOpen) return;
   dialogOpen = true;
@@ -2840,7 +2840,7 @@ function openQuick(id, note = null) {
   const labels = { ...S.labels };
   for (const role of ['parent', 'dependsOn']) if (S.roles[role]) labels[S.roles[role]] = names;
   openQuickEdit(shell, {
-    row, roles: S.roles, columns: S.columns, labels, extra: quickCols(), editable: canEdit(), canOpenCard: S.live, canCopy: canEdit(), canSub: canEdit() && canNest() && S.mode !== 'booking', note, booking: S.mode === 'booking',
+    row, roles: S.roles, columns: S.columns, labels, extra: quickCols(), editable: canEdit(), canOpenCard: S.live, canCopy: canEdit(), canSub: canEdit() && canNest() && S.mode !== 'booking', note, booking: S.mode === 'booking', isNew: fresh && canEdit(),
     calendar: calendarWords(id),
     files: filesPanel(id),
     plan: slipText(taskById(id) || {}),
@@ -2854,6 +2854,7 @@ function openQuick(id, note = null) {
     onCopy: () => copyTask(id),
     onAddSub: () => newTask(null, id),
     onDelete: () => deleteTask(id),
+    onDiscard: () => discardNew(id),
     onStartTimer: () => startTimer(id),
     onStopTimer: () => stopTimer(),
     onLogTime: () => logTime(id),
@@ -2943,7 +2944,7 @@ async function newTask(onDay, parentId = 0, endDay = null) {
     S.selectedId = id;
     recompute();
     current()?.reveal(id);
-    openQuick(id, note);
+    openQuick(id, note, { fresh: true });
     return;
   }
   try {
@@ -2952,7 +2953,7 @@ async function newTask(onDay, parentId = 0, endDay = null) {
     if (!id) return;
     S.pinned.add(id);
     S.selectedId = id;
-    S.pendingEdit = { id, note };
+    S.pendingEdit = { id, note, fresh: true };
     moveCursor(id).catch(() => {});
     if (rowById(id)) openPending();
   } catch (e) { toast(t('Grist did not accept the change: {msg}', { msg: errText(e) })); }
@@ -2985,6 +2986,20 @@ async function deleteTask(id) {
     plan.removed.length > 1 ? tn(plan.removed.length - 1, '{n} sub-task deleted with it.', '{n} sub-tasks deleted with it.') : null].filter(Boolean).join(' ');
   const message = [t('Deleted “{name}”.', { name }), extra].filter(Boolean).join(' ');
   await commitDelete(plan, message);
+}
+
+/**
+ * Cancel in the window of something just made (+ New task, a free cell in the booking grid, Add sub-task): the row is written at once so
+ * the bar can be seen and dragged, so Cancel takes it away again, with an Undo. The × and Escape only close the window and keep it.
+ */
+async function discardNew(id) {
+  if (!canEdit() || !rowById(id)) return;
+  const all = everyTask();
+  const list = [...all.tasks, ...all.unscheduled];
+  const task = list.find((x) => x.id === id);
+  const plan = planDelete({ tableId: S.tableId, roles: S.roles, columns: S.columns }, list, id, { children: 'keep' });
+  if (!task || plan.error) return;
+  await commitDelete(plan, t('Deleted “{name}”.', { name: task.title || t('(no name)') }));
 }
 
 /** Write a delete plan ({updates, removed}) as one action, and say so with an Undo. */
@@ -3469,7 +3484,7 @@ function openPending() {
   if (!p) return;
   S.pendingEdit = null;
   current()?.reveal(p.id);
-  if (!p.quiet) openQuick(p.id, p.note);
+  if (!p.quiet) openQuick(p.id, p.note, { fresh: !!p.fresh });
 }
 
 // ---- Columns panel --------------------------------------------------------------------------------------

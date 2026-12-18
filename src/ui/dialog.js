@@ -15,7 +15,12 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 export function trapFocus(container, onEscape) {
   const before = document.activeElement;
   const onKey = (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onEscape?.(); return; }
+    if (e.key === 'Escape') {
+      // a field with something to undo takes the key first: data-esc="always" (a checklist item being reworded) or "clear" (a search with words in it)
+      const own = document.activeElement?.closest?.('[data-esc]');
+      if (own && (own.dataset.esc === 'always' || own.value)) return;
+      e.preventDefault(); e.stopPropagation(); onEscape?.(); return;
+    }
     if (e.key !== 'Tab') return;
     const items = [...container.querySelectorAll(FOCUSABLE)].filter((n) => n.offsetParent !== null || n === document.activeElement);
     if (!items.length) { e.preventDefault(); return; }

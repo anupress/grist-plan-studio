@@ -446,6 +446,7 @@ button, input, select { font: inherit; color: inherit; }
   /* tick boxes a thumb can hit: a larger box, and a row as tall as a button */
   .ps-field--check, .ps-check { min-height: 40px; }
   .ps-field--check input[type=checkbox], .ps-check input[type=checkbox] { width: 24px; height: 24px; margin: 0; flex: none; }
+  .ps-icon-btn--small { width: 40px; height: 40px; }
   /* the names column is a keyhole here: the name gets its width, the dates are on the bar (and in its tooltip) */
   .ps-row:not(.ps-row--group) .ps-row__when { display: none; }
 }
@@ -772,6 +773,18 @@ button, input, select { font: inherit; color: inherit; }
 .ps-checklist .ps-check { min-height: 28px; }
 .ps-checklist .ps-check.is-done span { color: var(--ps-muted); text-decoration: line-through; }
 .ps-checklist .ps-input { margin-top: 4px; }
+/* one item: the box and its words, a pencil to reword it, a cross to remove it */
+.ps-checkrow { display: flex; align-items: center; gap: 2px; }
+.ps-checkrow .ps-check { flex: 1 1 auto; min-width: 0; }
+.ps-checkrow .ps-check span { overflow-wrap: anywhere; }
+.ps-checkrow > .ps-input { margin-top: 0; }
+.ps-icon-btn--small { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; }
+.ps-icon-btn--small svg { display: block; }
+.ps-icon-btn--small.is-remove:hover { color: var(--ps-crit); }
+/* a search above a long list (Parent task, Depends on) */
+.ps-pick { display: flex; flex-direction: column; gap: 6px; }
+.ps-pick .ps-checks { padding-top: 0; }
+.ps-pick .ps-hint { margin: 0; }
 
 /* the files of a task, as tiles (M31): under a hovered bar, booking or card, and larger in the edit window */
 .ps-files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; max-width: 288px; }

@@ -1,4 +1,4 @@
-// A checklist in a text cell (M28): reading it, ticking an item, adding one.
+// A checklist in a text cell (M28): reading it, ticking an item, adding one, changing its wording, removing it.
 
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, resolve } from 'node:path';
@@ -32,6 +32,24 @@ eq('adding an item puts it on a line of its own at the end', C.addItem('[ ] a\n[
 eq('…and starts a list in an empty cell', C.addItem('', '  first   item '), '[ ] first item');
 eq('an empty item is nothing', C.addItem('[ ] a', '   '), '[ ] a');
 eq('trailing blank lines do not pile up', C.addItem('[ ] a\n\n', 'b'), '[ ] a\n[ ] b');
+
+eq('renaming an item changes that line only', C.renameItem(text, 1, 'book the big room'), 'Before the shoot\n[ ] book the big room\n[x] write the brief\n- [ ] send the invitations\nnotes: ask Ann\n* [X] pay the deposit');
+eq('…and keeps a tick, a dash and a star', [C.renameItem(text, 2, 'brief done'), C.renameItem(text, 3, 'invite'), C.renameItem(text, 5, 'deposit')].map((x) => x.split('\n')), [
+  ['Before the shoot', '[ ] book the room', '[x] brief done', '- [ ] send the invitations', 'notes: ask Ann', '* [X] pay the deposit'],
+  ['Before the shoot', '[ ] book the room', '[x] write the brief', '- [ ] invite', 'notes: ask Ann', '* [X] pay the deposit'],
+  ['Before the shoot', '[ ] book the room', '[x] write the brief', '- [ ] send the invitations', 'notes: ask Ann', '* [X] deposit']]);
+eq('spaces are tidied, an empty wording is nothing', [C.renameItem('[ ] a', 0, '  new   words '), C.renameItem('[ ] a', 0, '   ')], ['[ ] new words', '[ ] a']);
+eq('a symbol box is kept', C.renameItem('☑ done thing', 0, 'other'), '☑ other');
+eq('renaming a note or a line that is not there changes nothing', [C.renameItem(text, 4, 'x'), C.renameItem(text, 40, 'x')], [text, text]);
+eq('Windows line breaks stay when renaming', C.renameItem('[ ] a\r\n[ ] b', 1, 'c'), '[ ] a\r\n[ ] c');
+
+eq('removing an item takes its line and one break', [C.removeItem('[ ] a\n[ ] b\n[ ] c', 0), C.removeItem('[ ] a\n[ ] b\n[ ] c', 1), C.removeItem('[ ] a\n[ ] b\n[ ] c', 2)], ['[ ] b\n[ ] c', '[ ] a\n[ ] c', '[ ] a\n[ ] b']);
+eq('removing the only item leaves an empty cell', C.removeItem('[x] only', 0), '');
+eq('notes around an item stay', C.removeItem('Before\n[ ] a\nnote\n[ ] b\nafter', 3), 'Before\n[ ] a\nnote\nafter');
+eq('a note is not removed, nor a line that is not there', [C.removeItem(text, 4), C.removeItem(text, 40)], [text, text]);
+eq('Windows line breaks stay when removing', C.removeItem('[ ] a\r\n[ ] b\r\n[ ] c', 1), '[ ] a\r\n[ ] c');
+eq('the items that are left are read again from the new text', C.parseChecklist(C.removeItem(text, 2)).items.map((x) => x.text), ['book the room', 'send the invitations', 'pay the deposit']);
+eq('an item added after a removal lands at the end', C.addItem(C.removeItem('[ ] a\n[ ] b', 0), 'c'), '[ ] b\n[ ] c');
 
 const columns = columnsFromFixture([{ id: 'Task', type: 'Text' }, { id: 'Start', type: 'Date' }, { id: 'End', type: 'Date' }, { id: 'Checklist', type: 'Text' }, { id: 'Notes', type: 'Text' }]);
 const found = detectRoles(columns, { tableId: 'Tasks' }).roles;

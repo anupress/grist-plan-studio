@@ -115,6 +115,7 @@ const general = () => [
   t('A task can be marked Blocked, or hold a checklist with a box for each item. A blocked task is striped and says so in words; cards, bars and the agenda say how many items are ticked.'),
   t('Each change you make is one step in Grist’s Undo (Ctrl+Z).'),
   t('A task’s edit window can duplicate it, with its sub-tasks, or delete it. Both are one step in Undo.'),
+  t('In the edit window, a checklist item can be reworded or removed, and a long list such as Depends on has a search box. Cancel in the window of a task you have just made removes it again.'),
 ];
 
 /**

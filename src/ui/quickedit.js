@@ -6,7 +6,8 @@ import { el, clear } from '../core/util.js';
 import { encodeInput } from '../model/edits.js';
 import { dayOf, isoFromDay, dayFromISO, listOf, refId, plain } from '../model/values.js';
 import { t } from '../i18n/index.js';
-import { parseChecklist, setItem, addItem } from '../model/checklist.js';
+import { parseChecklist, setItem, addItem, renameItem, removeItem } from '../model/checklist.js';
+import { SEARCH_FROM, filterOptions } from '../model/pick.js';
 import { trapFocus } from './dialog.js';
 
 // role -> label (the labels are the Columns panel's, so both say the same)
@@ -17,6 +18,17 @@ const FIELD_LABELS = {
 };
 
 const sortedLabels = (map) => [...(map || new Map()).entries()].sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+
+/** The search box above a long list. Enter must not save the form, and Escape clears the words before it closes the window (ui/dialog.js). */
+function searchBox(onChange) {
+  const box = el('input', { type: 'search', class: 'ps-input ps-pick__search', placeholder: t('Search this list'), 'aria-label': t('Search this list'), autocomplete: 'off', spellcheck: false, dataset: { esc: 'clear' } });
+  box.addEventListener('input', () => onChange(box.value));
+  box.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); }
+    else if (e.key === 'Escape' && box.value) { e.preventDefault(); e.stopPropagation(); box.value = ''; onChange(''); }
+  });
+  return box;
+}
 
 /** One input for one column, reading the cell's current value; returns {node, read()} */
 export function inputFor(col, cell, labels, id, disabled) {
@@ -39,11 +51,21 @@ export function inputFor(col, cell, labels, id, disabled) {
     const current = k === 'Ref' ? refId(cell) || '' : plain(cell) ?? '';
     const items = k === 'Ref' ? sortedLabels(labels) : col.choices.map((c) => [c, c]);
     if (current !== '' && !items.some(([v]) => String(v) === String(current))) items.push([current, k === 'Ref' ? `${col.refTable}[${current}]` : String(current)]);
-    const node = el('select', { id, class: 'ps-input', disabled }, [
-      el('option', { value: '', text: t('— none —') }),
-      ...items.map(([v, label]) => el('option', { value: String(v), text: String(label), selected: String(v) === String(current) })),
-    ]);
-    return { node, read: () => node.value, initial: String(current) };
+    const node = el('select', { id, class: 'ps-input', disabled });
+    let chosen = String(current);
+    // what the search leaves, and always what is chosen: the list is made again on each word typed
+    const fill = (query = '') => {
+      clear(node);
+      node.appendChild(el('option', { value: '', text: t('— none —') }));
+      const shown = filterOptions(items, query, new Set([chosen]));
+      for (const [v, label] of shown) node.appendChild(el('option', { value: String(v), text: String(label) }));
+      if (query.trim() && !filterOptions(items, query).length) node.appendChild(el('option', { value: '', text: t('Nothing matches'), disabled: true }));
+      node.value = chosen;
+    };
+    node.addEventListener('change', () => { chosen = node.value; });
+    fill();
+    const out = { node, read: () => chosen, initial: String(current) };
+    return disabled || items.length < SEARCH_FROM ? out : { ...out, node: el('div', { class: 'ps-pick' }, [searchBox(fill), node]) };
   }
   if (k === 'RefList' || k === 'ChoiceList') {
     const chosen = new Set(listOf(cell).map(String));
@@ -54,35 +76,101 @@ export function inputFor(col, cell, labels, id, disabled) {
     });
     const node = el('div', { id, class: 'ps-checks', role: 'group' }, boxes.map((b) => b.row));
     const read = () => boxes.filter((b) => b.box.checked).map((b) => b.box.value);
-    return { node, read, initial: [...chosen].sort().join('\u0001'), compare: () => read().sort().join('\u0001') };
+    const out = { node, read, initial: [...chosen].sort().join('\u0001'), compare: () => read().sort().join('\u0001') };
+    if (disabled || items.length < SEARCH_FROM) return out;
+    // a search above the list hides what does not match, never what is ticked
+    const none = el('p', { class: 'ps-hint', text: t('Nothing matches'), hidden: true });
+    const search = searchBox((query) => {
+      const ticked = new Set(read());
+      const shown = new Set(filterOptions(items, query, ticked).map(([v]) => String(v)));
+      for (const b of boxes) b.row.hidden = !shown.has(b.box.value);
+      none.hidden = !query.trim() || filterOptions(items, query).length > 0;
+    });
+    return { ...out, node: el('div', { class: 'ps-pick' }, [search, node, none]) };
   }
   const node = el('input', { type: 'text', id, class: 'ps-input', value: plain(cell) == null ? '' : String(plain(cell)), disabled });
   return { node, read: () => node.value, initial: plain(cell) == null ? '' : String(plain(cell)) };
 }
 
-/** A checklist kept in a text cell: a box for each item, and a line to add one. The text it hands back changes only what was ticked or added. */
+const SVGNS = 'http://www.w3.org/2000/svg';
+/** A line icon drawn from one path on a 16 x 16 grid, so no font has to carry a symbol for it. */
+function lineIcon(d) {
+  const svg = document.createElementNS(SVGNS, 'svg');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 16 16', width: '14', height: '14', 'aria-hidden': 'true', focusable: 'false' })) svg.setAttribute(k, v);
+  const p = document.createElementNS(SVGNS, 'path');
+  for (const [k, v] of Object.entries({ d, fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) p.setAttribute(k, v);
+  svg.appendChild(p);
+  return svg;
+}
+const PENCIL = 'M2.5 13.5l.7-3.2L11 2.5a1.5 1.5 0 0 1 2.1 0l.4.4a1.5 1.5 0 0 1 0 2.1L5.7 12.8l-3.2.7zM9.6 3.9l2.5 2.5';
+const CROSS = 'M4 4l8 8M12 4l-8 8';
+
+/**
+ * A checklist kept in a text cell: a box for each item, a pencil to reword it, a cross to remove it, and a line to add one. The text it
+ * hands back changes only what was ticked, reworded, removed or added; nothing is written before Save.
+ */
 function checklistInput(cell, id, disabled) {
   const start = plain(cell) == null ? '' : String(plain(cell));
   let text = start;
   const node = el('div', { id, class: 'ps-checklist', role: 'group', 'aria-label': t('Checklist') });
-  const draw = (refocus = false) => {
-    clear(node);
-    for (const it of parseChecklist(text).items) {
-      const box = el('input', { type: 'checkbox', checked: it.done, disabled });
-      const row = el('label', { class: 'ps-check' + (it.done ? ' is-done' : '') }, [box, el('span', { text: it.text })]);
-      box.addEventListener('change', () => { text = setItem(text, it.line, box.checked); row.classList.toggle('is-done', box.checked); });
-      node.appendChild(row);
+  const small = (path, label, onclick) => el('button', { type: 'button', class: 'ps-icon-btn ps-icon-btn--small' + (path === CROSS ? ' is-remove' : ''), title: label, 'aria-label': label, onclick }, [lineIcon(path)]);
+  /** One item: its box and words, a pencil to reword it, a cross to remove it. `it.line` is its line in the text. */
+  const makeRow = (it, n) => {
+    const box = el('input', { type: 'checkbox', checked: it.done, disabled });
+    const label = el('label', { class: 'ps-check' + (it.done ? ' is-done' : '') }, [box, el('span', { text: it.text })]);
+    box.addEventListener('change', () => { text = setItem(text, it.line, box.checked); label.classList.toggle('is-done', box.checked); });
+    const row = el('div', { class: 'ps-checkrow' }, [label]);
+    if (!disabled) {
+      row.append(
+        small(PENCIL, t('Edit item'), () => reword(row, it, n)),
+        small(CROSS, t('Remove item'), () => { text = removeItem(text, it.line); draw({ at: n, on: 'remove' }); }),
+      );
     }
+    return row;
+  };
+  /** `focus`: where the keyboard goes after the list is drawn again: {at: item number, on: 'remove'}, or {add: true} for the line that adds one. */
+  const draw = (focus = null) => {
+    clear(node);
+    const rows = parseChecklist(text).items.map((it, n) => makeRow(it, n));
+    node.append(...rows);
     if (disabled) return;
     const add = el('input', { type: 'text', class: 'ps-input', maxlength: '200', placeholder: t('Add an item'), 'aria-label': t('Add an item') });
     add.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
       e.preventDefault();
       e.stopPropagation();
-      if (add.value.trim()) { text = addItem(text, add.value); draw(true); }
+      if (add.value.trim()) { text = addItem(text, add.value); draw({ add: true }); }
     });
     node.appendChild(add);
-    if (refocus) add.focus();
+    if (focus?.add) add.focus();
+    else if (focus && rows.length) rows[Math.min(focus.at, rows.length - 1)].querySelector('.ps-icon-btn.is-remove')?.focus();
+    else if (focus) add.focus();
+  };
+  /**
+   * The wording of one item, in a line of its own: Enter or leaving it keeps the new words, Escape the old. Only this row is swapped when
+   * it ends, never the whole list: a click on another item's button is under way when the field loses focus, and a list drawn again under
+   * the mouse would swallow it.
+   */
+  const reword = (row, it, n) => {
+    const input = el('input', { type: 'text', class: 'ps-input', maxlength: '200', value: it.text, 'aria-label': t('Edit item'), dataset: { esc: 'always' } });
+    let done = false;
+    const finish = (keep, back) => {
+      if (done) return;
+      done = true;
+      if (keep && input.value.trim()) text = renameItem(text, it.line, input.value);
+      const now = parseChecklist(text).items.find((x) => x.line === it.line) || it;
+      const fresh = makeRow(now, n);
+      row.replaceWith(fresh);
+      if (back) fresh.querySelector('.ps-icon-btn:not(.is-remove)')?.focus();   // the keyboard stays where it was; a click elsewhere keeps its own focus
+    };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(true, true); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false, true); }
+    });
+    input.addEventListener('blur', () => finish(true, false));
+    clear(row).appendChild(input);
+    input.focus();
+    input.select();
   };
   draw();
   return { node, read: () => text, initial: start };
@@ -133,9 +221,9 @@ function calendarSection(c, on, close) {
 }
 
 /**
- * @param s  {row, roles, columns, labels, extra: [column] (more fields to show, M22), editable, canOpenCard, canCopy (Duplicate, Copy and Delete are offered), canSub (Add sub-task is), note, booking: true in the booking grid, time: see timeSection,
+ * @param s  {row, roles, columns, labels, extra: [column] (more fields to show, M22), editable, canOpenCard, canCopy (Duplicate, Copy and Delete are offered), canSub (Add sub-task is), note, booking: true in the booking grid, isNew (made a moment ago: Cancel removes it), time: see timeSection,
  *            calendar: {words} | null, plan: how far the task has drifted from its plan, in words | null}
- * @param on {onSave({fields, patch}), onOpenCard(), onDuplicate(), onCopy(), onAddSub(), onDelete(), onClose(), onStartTimer(), onStopTimer(), onLogTime(), onSetupTime(), onCalendar()}
+ * @param on {onSave({fields, patch}), onOpenCard(), onDuplicate(), onCopy(), onAddSub(), onDelete(), onDiscard() (Cancel on a new one), onClose(), onStartTimer(), onStopTimer(), onLogTime(), onSetupTime(), onCalendar()}
  */
 export function openQuickEdit(host, s, on) {
   const inputs = [];
@@ -192,6 +280,7 @@ export function openQuickEdit(host, s, on) {
     el('div', { class: 'ps-drawer__scroll' }, [
       el('form', { class: 'ps-drawer__body', onsubmit: (e) => { e.preventDefault(); if (s.editable) save(); } }, [
         s.note ? el('p', { class: 'ps-note', text: s.note }) : null,
+        s.isNew ? el('p', { class: 'ps-hint ps-qe-new', text: s.booking ? t('Save keeps this new booking. Cancel removes it.') : t('Save keeps this new task. Cancel removes it.') }) : null,
         s.plan ? el('p', { class: 'ps-qe-plan', text: s.plan }) : null,
         ...fieldRows,
         extraRows.length ? el('h3', { class: 'ps-qe-more', text: t('More fields') }) : null,
@@ -212,7 +301,7 @@ export function openQuickEdit(host, s, on) {
     ]) : null,
     el('div', { class: 'ps-drawer__foot' }, [
       el('span', { class: 'ps-spacer' }),
-      el('button', { type: 'button', class: 'ps-btn', text: s.editable ? t('Cancel') : t('Close'), onclick: () => close() }),
+      el('button', { type: 'button', class: 'ps-btn', text: s.editable ? t('Cancel') : t('Close'), onclick: () => { close(); if (s.isNew) on.onDiscard?.(); } }),
       s.editable ? el('button', { type: 'button', class: 'ps-btn ps-btn--primary', text: t('Save'), onclick: save }) : null,
     ]),
   ]);

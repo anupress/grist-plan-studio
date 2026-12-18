@@ -38,3 +38,34 @@ export function addItem(text, label) {
   const base = String(text ?? '').replace(/\s+$/, '');
   return (base ? base + '\n' : '') + '[ ] ' + clean;
 }
+
+/** The text with one item's wording changed; its box (and dash or star) and every other line stay as they were. An empty wording changes nothing. */
+export function renameItem(text, line, label) {
+  const clean = String(label ?? '').replace(/\s+/g, ' ').trim();
+  if (!clean) return String(text ?? '');
+  const lines = String(text ?? '').split(/(\r?\n)/);
+  let n = 0;
+  for (let i = 0; i < lines.length; i += 2) {
+    if (n++ !== line) continue;
+    const m = ITEM.exec(lines[i]);
+    if (!m) return String(text ?? '');
+    lines[i] = `${m[1]}${m[2]}${m[3] || ' '}${clean}`;
+    break;
+  }
+  return lines.join('');
+}
+
+/** The text without one item: its line and one line break go, the rest is as it was. */
+export function removeItem(text, line) {
+  const lines = String(text ?? '').split(/(\r?\n)/);
+  let n = 0;
+  for (let i = 0; i < lines.length; i += 2) {
+    if (n++ !== line) continue;
+    if (!ITEM.test(lines[i])) return String(text ?? '');
+    if (i + 1 < lines.length) lines.splice(i, 2);   // the break after it goes with it
+    else if (i > 0) lines.splice(i - 1, 2);          // the last line takes the break before it
+    else lines.splice(i, 1);
+    break;
+  }
+  return lines.join('');
+}

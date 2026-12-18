@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.23.0
+
+Three things asked for on the forum.
+
+- **Cancel takes back a new task.** + New task, a day in the calendar, Add sub-task and a free cell in the booking grid write the row at once, so you can see it and drag it. Cancel in its edit window now removes it again, with an Undo, and the window says so at the top. The ×, Esc and Save keep it. Cancel on a task that already existed changes nothing.
+- **Long lists have a search box.** Parent task, Depends on and any other Reference column with eight or more choices: type part of a name, or several words in any order. What is chosen stays in view, Enter does not save the window, and Esc clears the words before it closes the window.
+- **A checklist item can be reworded or removed** in the edit window, as well as ticked and added, with a pencil and a cross at the end of each line. Nothing is written until Save.
+
 ## 1.22.2
 
 - **The first click is not lost any more.** After working elsewhere on the Grist page, the first click on a toolbar button could do nothing: the widget redrew its toolbar while the mouse button was down. It still reads the names from other tables again, but it redraws only when something it read has changed, and only once the mouse button is up. The toolbar is also no longer rebuilt every 15 seconds, so a button reached with the keyboard keeps the focus.

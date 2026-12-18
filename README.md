@@ -1,7 +1,7 @@
 # Plan Studio — a custom widget for Grist (by ANUPRESS)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563EB.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.22.2-0F1B2D.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.23.0-0F1B2D.svg)](CHANGELOG.md)
 [![Live demo](https://img.shields.io/badge/live_demo-try_it-16a34a.svg)](https://anupress.github.io/grist-plan-studio/)
 
 Plan Studio shows a table you already keep in Grist as a **Gantt chart**, a **timeline**, a
@@ -267,6 +267,10 @@ fields**. Each is edited with the right control for its type, and only the cells
 the rest. The choice is kept in the document with the other settings, so everyone who edits sees the same fields. A column a
 role already uses is not offered twice, and a formula column is shown but locked.
 
+A list with eight or more choices, such as **Parent task**, **Depends on** or any other Reference column, has a search box above it.
+Type a few letters of a name, or several words in any order. What is chosen stays in view. **Enter** in the box does not save the
+window, and **Esc** clears the words before it closes the window.
+
 ## Delete and duplicate
 
 A task's edit window (double-click a bar, a card or a row, or select it and press Enter) has **Duplicate** and **Delete**,
@@ -278,6 +282,9 @@ and the **Del** key deletes the selected task. Both are one step in Grist's Undo
 - **Duplicate** copies every column that is not a formula, with the name marked “(copy)”, and opens the copy so it can be
   renamed. A task with sub-tasks asks whether to copy them too: each copy sits under the copy of its parent, links between
   the copies point at the copies, and links to anything else stay as they were.
+- **Cancel**, in the window of a task you have just made (**+ New task**, a day in the calendar, **Add sub-task**, a free cell in the
+  booking grid), takes that task away again, with an Undo. The task is written at once so you can see it and drag it. **Save**, the
+  **×** and **Esc** keep it. Cancel on a task that already existed changes nothing.
 - Neither is offered to someone who cannot edit the document.
 
 ## Copy, repeat and add several tasks
@@ -348,8 +355,8 @@ with no lag, as before. The demo has three such links.
   status such as “Blocked” counts too. The bar is striped, the card, the agenda and the edit window say so in words, and the Overview
   counts them among the tasks that need attention.
 - **Checklist**: a text column with one item to a line, such as `[ ] book the room` and `[x] send the invitations`. The edit window shows a
-  box for each item and a line to add one; a card, a bar's tooltip and the agenda say “1 of 3 checked”. Only the ticked or added lines
-  change in the cell.
+  box for each item, a pencil to reword it, a cross to remove it and a line to add one; a card, a bar's tooltip and the agenda say
+  “1 of 3 checked”. Nothing is written until **Save**, and only the lines you ticked, reworded, removed or added change in the cell.
 - **Sort by, then by, and then by** (in **Display**): up to three keys, each a date, the name or any column; a row that ties on the
   first is told apart by the second. Empty values come last and the table's own order breaks the last tie, so sorting twice shuffles nothing.
 - **In the calendar, drag the edge of a bar** to change the day a task starts or ends, **drag across empty days** to add a task that
